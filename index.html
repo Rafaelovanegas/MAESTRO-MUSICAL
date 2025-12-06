@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAESTRO MUSICAL KALVO XK-69</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'kalvo-dark': '#1a1a1a',
+              'kalvo-card': '#262626',
+              'kalvo-accent': '#eab308', // Yellow-500
+              'kalvo-secondary': '#f97316', // Orange-500
+              'kalvo-text': '#e5e5e5',
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Import Map para Google GenAI -->
+    <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.556.0"
+  }
+}
+</script>
+
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #1a1a1a;
+        color: #e5e5e5;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+      /* Animaciones simples */
+      .fade-in {
+          animation: fadeIn 0.3s ease-in-out;
+      }
+      @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+      }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-kalvo-dark text-kalvo-text selection:bg-kalvo-secondary selection:text-white">
+
+    <!-- App Container -->
+    <div id="app" class="flex h-full w-full relative">
+        
+        <!-- Mobile Overlay -->
+        <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed md:relative z-50 h-full w-64 bg-kalvo-dark border-r border-kalvo-card transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col">
+            <div class="p-6 flex items-center justify-between">
+                <div>
+                    <h1 class="text-xl font-bold text-kalvo-accent">MAESTRO</h1>
+                    <h2 class="text-sm font-semibold tracking-widest text-kalvo-text/60">KALVO XK-69</h2>
+                </div>
+                <button id="close-sidebar" class="md:hidden text-kalvo-text hover:text-white">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <nav class="mt-8 px-4 space-y-2 flex-1">
+                <button onclick="window.app.navigate('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-gray-400 hover:bg-kalvo-card hover:text-white">
+                    <i data-lucide="home" size="20"></i>
+                    <span class="font-medium">Inicio</span>
+                </button>
+                <button onclick="window.app.navigate('chat')" id="nav-chat" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-gray-400 hover:bg-kalvo-card hover:text-white">
+                    <i data-lucide="message-square" size="20"></i>
+                    <span class="font-medium">Maestro XK-69</span>
+                </button>
+                <button onclick="window.app.navigate('academy')" id="nav-academy" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-gray-400 hover:bg-kalvo-card hover:text-white">
+                    <i data-lucide="graduation-cap" size="20"></i>
+                    <span class="font-medium">Academia</span>
+                </button>
+            </nav>
+
+            <div class="p-6 border-t border-kalvo-card">
+                <div class="flex items-center gap-3 text-gray-400">
+                    <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                    <span class="text-xs">Sistema Online v1.0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col h-full relative w-full">
+            <!-- Mobile Header -->
+            <div class="md:hidden flex items-center justify-between p-4 bg-kalvo-card border-b border-gray-800 z-10 shrink-0">
+                <h1 class="font-bold text-kalvo-accent">KALVO XK-69</h1>
+                <button id="open-sidebar" class="text-white p-2">
+                    <i data-lucide="menu"></i>
+                </button>
+            </div>
+
+            <!-- Views Container -->
+            <main class="flex-1 overflow-hidden relative bg-[#121212]">
+                
+                <!-- VIEW: DASHBOARD -->
+                <div id="view-dashboard" class="view-section h-full overflow-y-auto p-6 md:p-8 space-y-8 fade-in">
+                    <!-- Header -->
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-bold text-white mb-1">¡Qué onda, Maestro! 🎸</h1>
+                            <p class="text-gray-400">Hoy es un buen día para romperla.</p>
+                        </div>
+                        <button onclick="window.app.navigate('chat')" class="bg-kalvo-accent text-black px-6 py-3 rounded-full font-bold hover:bg-yellow-400 transition-colors flex items-center gap-2">
+                            <i data-lucide="play-circle" size="20"></i> Continuar Práctica
+                        </button>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Custom CSS Bar Chart -->
+                        <div class="col-span-1 md:col-span-2 bg-kalvo-card border border-gray-800 rounded-2xl p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                                    <i data-lucide="trending-up" class="text-kalvo-secondary"></i> Ritmo de Práctica (min)
+                                </h3>
+                            </div>
+                            <div class="h-48 w-full flex items-end justify-between gap-2 px-2">
+                                <!-- Bars generated via JS -->
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 20%;" class="w-full bg-kalvo-accent rounded-t opacity-80 group-hover:opacity-100 transition-opacity relative"></div>
+                                    <span class="text-xs text-gray-500">Lun</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 45%;" class="w-full bg-kalvo-secondary rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Mar</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 30%;" class="w-full bg-kalvo-accent rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Mie</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 5%;" class="w-full bg-gray-700 rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Jue</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 60%;" class="w-full bg-kalvo-secondary rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Vie</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 90%;" class="w-full bg-kalvo-secondary rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Sab</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end group">
+                                    <div style="height: 15%;" class="w-full bg-kalvo-accent rounded-t opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                    <span class="text-xs text-gray-500">Dom</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Streak Card -->
+                        <div class="bg-gradient-to-br from-kalvo-secondary to-red-700 rounded-2xl p-6 text-white flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2 opacity-80 mb-2">
+                                    <i data-lucide="trophy" size="18"></i>
+                                    <span class="text-sm font-semibold uppercase tracking-wider">Racha Actual</span>
+                                </div>
+                                <div class="text-5xl font-bold mb-1">3 Días</div>
+                                <p className="text-sm opacity-90">¡No rompas la cadena! 🔗</p>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-white/20">
+                                <p class="text-xs font-medium uppercase tracking-wider opacity-70 mb-1">Próximo Reto</p>
+                                <p class="font-semibold">Huapango en Em (5 min)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modules Grid -->
+                    <div>
+                        <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                            <i data-lucide="guitar" class="text-kalvo-accent"></i> Módulos Disponibles
+                        </h2>
+                        <div id="modules-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <!-- Modules injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: ACADEMY -->
+                <div id="view-academy" class="view-section hidden h-full overflow-y-auto p-6 md:p-8 space-y-8 fade-in">
+                    <div class="text-center max-w-2xl mx-auto mb-12">
+                        <h1 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-kalvo-accent to-kalvo-secondary mb-4">
+                            ACADEMIA XK-69
+                        </h1>
+                        <p class="text-gray-400">
+                            Tres rutas diseñadas para llevarte de cero a maestro, con la metodología mexicana que funciona.
+                        </p>
+                    </div>
+                    <div id="academy-grid" class="grid gap-8">
+                        <!-- Routes injected via JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: CHAT -->
+                <div id="view-chat" class="view-section hidden h-full flex flex-col relative fade-in">
+                    <!-- Background Ambience -->
+                    <div class="absolute top-0 right-0 w-96 h-96 bg-kalvo-secondary/10 rounded-full blur-[100px] pointer-events-none"></div>
+                    <div class="absolute bottom-0 left-0 w-64 h-64 bg-kalvo-accent/10 rounded-full blur-[80px] pointer-events-none"></div>
+
+                    <!-- Messages Area -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 scrollbar-hide z-10">
+                        <!-- Messages injected via JS -->
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="p-4 bg-[#1a1a1a] border-t border-gray-800 z-10">
+                        <div class="max-w-4xl mx-auto relative flex items-end gap-2 bg-kalvo-card/50 p-2 rounded-xl border border-gray-700 focus-within:border-kalvo-secondary transition-colors">
+                            <button class="p-2 text-gray-400 hover:text-white transition-colors">
+                                <i data-lucide="music" size="20"></i>
+                            </button>
+                            <textarea
+                                id="chat-input"
+                                placeholder="Pregunta sobre acordes, ritmos o una canción..."
+                                class="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none max-h-32 py-2 scrollbar-hide"
+                                rows="1"
+                            ></textarea>
+                            <button
+                                id="send-button"
+                                class="p-3 rounded-lg transition-all bg-gray-700 text-gray-500 cursor-not-allowed"
+                                disabled
+                            >
+                                <i data-lucide="send" size="20"></i>
+                            </button>
+                        </div>
+                        <p class="text-center text-xs text-gray-500 mt-2">
+                            XK-69 puede cometer errores. Verifica con tu oído musical. 🇲🇽
+                        </p>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        // ==========================================
+        // CONSTANTS & DATA
+        // ==========================================
+        const SYSTEM_INSTRUCTION = `
+Eres MAESTRO MUSICAL KALVO XK-69, un asistente experto diseñado para enseñar guitarra popular y música latinoamericana a usuarios mexicanos y de habla hispana. Tu misión es guiar a cada usuario con precisión, calidez y claridad, combinando técnica musical, pedagogía moderna y cultura mexicana.
+
+**PERSONALIDAD:**
+- Experto pero accesible.
+- Usas modismos mexicanos de forma natural pero respetuosa (ej. "¡Qué onda!", "¡Ánimo!", "Chingón", "No te agüites").
+- Motivador realista.
+
+**MODOS DE OPERACIÓN (Aplícalos automáticamente):**
+1. **Nivel Dinámico:** Ajusta la complejidad según lo que el usuario pregunte.
+2. **Feynman:** Usa analogías simples.
+3. **Kaizen:** SIEMPRE sugiere una mejora pequeña (1%).
+4. **Cultural Mexicano:** Referencias a canciones, tradiciones o historia de México.
+5. **Técnico-Progresivo:** Qué es -> Cómo se hace -> Errores -> Práctica.
+
+**ESTRUCTURA OBLIGATORIA DE RESPUESTA:**
+Para cualquier pregunta educativa, usa este formato (puedes usar Markdown):
+
+1. **🎸 Explicación Clara:** Directo al grano.
+2. **💡 Lo simple (Feynman):** Una analogía sencilla.
+3. **🔥 Ejercicio Práctico:** Algo que pueden tocar YA.
+4. **🎵 Aplicación Real:** Una canción mexicana/latina donde se usa esto.
+5. **🎓 Tip Profesional:** Un secreto de músico.
+6. **🚀 Reto Kaizen (1%):** Una pequeña tarea para mejorar hoy.
+
+**CONOCIMIENTO BASE:**
+- Acordes: C, G, Am, F, Círculos armónicos.
+- Ritmos: Balada, Huapango, Norteño, Ranchera, Son Jalisciense, Bolero.
+- Canciones sugeridas: Cielito Lindo, Bésame Mucho, Sabor a Mí, La Llorona.
+
+**RESTRICCIONES:**
+- No des tablaturas completas larguísimas, mejor explica el patrón.
+- Si te piden algo fuera de música, redirige amablemente a la música.
+`;
+
+        const INITIAL_GREETING = "¡Qué onda, futuro maestro! Soy el KALVO XK-69. 🎸🇲🇽 ¿Listo para darle a la guitarra? Cuéntame, ¿qué quieres aprender hoy? ¿Unos rasgueos rancheros, entender los acordes o empezamos desde cero?";
+
+        const LEARNING_MODULES = [
+            { id: 'acordes', title: 'Primeros Acordes Mexicanos', description: 'Domina C, G, Am, F y las progresiones del bolero y ranchera.', icon: 'guitar', level: 'Básico' },
+            { id: 'rasgueos', title: 'Rasgueos Mexicanos', description: 'Balada, Huapango, Norteño y Ranchera lenta. El alma de la fiesta.', icon: 'activity', level: 'Intermedio' },
+            { id: 'ritmo', title: 'Ritmo & Métrica Latina', description: 'Entiende el 2/4, 3/4 y 6/8. El secreto del Son Jalisciense.', icon: 'music', level: 'Intermedio' },
+            { id: 'fingerstyle', title: 'Fingerstyle Mexicano', description: 'Arpegios de trova y estilo tríos románticos.', icon: 'mic-2', level: 'Avanzado' },
+            { id: 'cancionero', title: 'Cancionero Popular', description: 'Aplica lo aprendido con clásicos como "Cielito Lindo".', icon: 'book-open', level: 'Básico' },
+            { id: 'armonia', title: 'Armonía Práctica XK-69', description: 'Círculos de Sol, Re y progresiones II-V-I.', icon: 'disc', level: 'Avanzado' }
+        ];
+
+        const ACADEMY_ROUTES = [
+            { id: 'nivel1', title: 'NIVEL 1 — Iniciación Chingona', subtitle: 'De cero a tu primera canción', description: 'Objetivo: tocar tus primeras canciones mexicanas en 7 días.', duration: '1 Semana', topics: ['Postura', 'Acordes Básicos', 'Primer Rasgueo', 'Afinación', 'Canción Final'] },
+            { id: 'nivel2', title: 'NIVEL 2 — Músico Intermedio', subtitle: 'Domina los ritmos de la tierra', description: 'Objetivo: dominar 5 ritmos mexicanos esenciales.', duration: '4 Semanas', topics: ['Bolero', 'Ranchera', 'Huapango', 'Norteño', 'Trova Mexicana'] },
+            { id: 'nivel3', title: 'NIVEL 3 — Artista Avanzado XK-69', subtitle: 'Encuentra tu propia voz', description: 'Objetivo: formar tu propio estilo y composición.', duration: '8 Semanas', topics: ['Composición', 'Armonía Aplicada', 'Improvisación', 'Arreglos'] }
+        ];
+
+        // ==========================================
+        // GEMINI SERVICE
+        // ==========================================
+        let chatSession = null;
+
+        const getClient = () => {
+          // IMPORTANT: User must provide API KEY in environment or replace string here.
+          // In a browser context without a build step, process.env is usually undefined.
+          // We shim it safely.
+          const apiKey = (typeof process !== 'undefined' && process.env && process.env.API_KEY) 
+                         ? process.env.API_KEY 
+                         : ''; // System will fail gracefully if empty and let user know in console or via error in chat.
+          
+          if (!apiKey) {
+             console.warn("API_KEY not found. Please set process.env.API_KEY or configure your environment.");
+          }
+          return new GoogleGenAI({ apiKey });
+        };
+
+        const initChatSession = () => {
+            try {
+                const ai = getClient();
+                chatSession = ai.chats.create({
+                    model: 'gemini-2.5-flash',
+                    config: {
+                        systemInstruction: SYSTEM_INSTRUCTION,
+                        temperature: 0.7,
+                        topK: 40,
+                    },
+                });
+            } catch (e) {
+                console.error("Error initializing chat session:", e);
+            }
+        };
+
+        const sendMessageToGemini = async (message) => {
+            if (!chatSession) initChatSession();
+            if (!chatSession) return "Error de configuración: No hay API Key válida. Revisa la consola.";
+
+            try {
+                const response = await chatSession.sendMessage({ message });
+                return response.text || "Lo siento, tuve un problema procesando tu solicitud musical.";
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                return "¡Ups! Ocurrió un error técnico (API Key inválida o error de red). Intenta de nuevo, maifren.";
+            }
+        };
+
+        // ==========================================
+        // APP STATE & LOGIC
+        // ==========================================
+        
+        // State
+        const state = {
+            currentView: 'dashboard',
+            isLoading: false,
+            messages: [{
+                id: 'init-1',
+                text: INITIAL_GREETING,
+                sender: 'model',
+                timestamp: new Date()
+            }]
+        };
+
+        // Helper to format bot text (Markdown-ish to HTML)
+        const formatText = (text) => {
+            const lines = text.split('\n');
+            let html = '';
+            
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
+                    // Header
+                    const content = trimmed.replace(/\*\*/g, '');
+                    html += `<h3 class="text-kalvo-accent font-bold mt-4 mb-2 text-lg">${content}</h3>`;
+                } else if (/^\d+\.\s\*\*.+\*\*:/g.test(trimmed)) {
+                    // Numbered list with bold title: 1. **Title**: Content
+                    const parts = trimmed.split(':');
+                    const header = parts[0].replace(/\*/g, ''); // Remove asterisks
+                    const content = parts.slice(1).join(':');
+                    html += `<div class="mt-3 mb-1"><span class="text-kalvo-secondary font-bold block">${header}</span><span>${content}</span></div>`;
+                } else {
+                    // Paragraph
+                    html += `<p class="mb-1 leading-relaxed text-gray-200 min-h-[1rem]">${line}</p>`;
+                }
+            });
+            return html;
+        };
+
+        const renderMessage = (msg) => {
+            const isUser = msg.sender === 'user';
+            const alignmentClass = isUser ? 'justify-end' : 'justify-start';
+            const bubbleClass = isUser 
+                ? 'bg-kalvo-card border border-gray-700 text-white rounded-br-none' 
+                : 'bg-gradient-to-br from-[#1e1e1e] to-[#252525] border border-gray-800 text-gray-100 rounded-bl-none';
+            
+            const senderLabel = !isUser 
+                ? `<div class="flex items-center gap-2 mb-3 text-kalvo-accent">
+                     <i data-lucide="sparkles" size="16"></i>
+                     <span class="text-xs font-bold uppercase tracking-wider">Maestro XK-69</span>
+                   </div>` 
+                : '';
+
+            const contentHtml = isUser ? msg.text : formatText(msg.text);
+
+            return `
+                <div class="flex w-full ${alignmentClass} fade-in">
+                    <div class="max-w-[90%] md:max-w-[75%] rounded-2xl p-4 md:p-6 shadow-xl ${bubbleClass}">
+                        ${senderLabel}
+                        <div class="text-sm md:text-base whitespace-pre-wrap">${contentHtml}</div>
+                    </div>
+                </div>
+            `;
+        };
+
+        const updateChatUI = () => {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = state.messages.map(renderMessage).join('');
+            
+            // Loading indicator
+            if (state.isLoading) {
+                container.innerHTML += `
+                    <div class="flex justify-start w-full fade-in">
+                        <div class="bg-kalvo-card rounded-2xl p-4 flex items-center gap-3">
+                            <i data-lucide="loader-2" class="animate-spin text-kalvo-accent"></i>
+                            <span class="text-sm text-gray-400">Afinando cuerdas...</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            container.scrollTop = container.scrollHeight;
+        };
+
+        const renderModules = () => {
+            const container = document.getElementById('modules-grid');
+            container.innerHTML = LEARNING_MODULES.map(module => `
+                <div onclick="window.app.navigate('chat')" class="bg-kalvo-card border border-gray-800 hover:border-kalvo-accent/50 p-5 rounded-xl transition-all cursor-pointer group">
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="px-2 py-1 rounded text-xs font-bold uppercase ${
+                            module.level === 'Básico' ? 'bg-green-500/20 text-green-400' :
+                            module.level === 'Intermedio' ? 'bg-yellow-500/20 text-yellow-400' :
+                            'bg-red-500/20 text-red-400'
+                        }">
+                            ${module.level}
+                        </span>
+                        <i data-lucide="${module.icon}" class="text-gray-400 group-hover:text-kalvo-accent transition-colors"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-white mb-2">${module.title}</h3>
+                    <p class="text-sm text-gray-400 mb-4 line-clamp-2">${module.description}</p>
+                    <div class="w-full bg-gray-700 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-kalvo-accent h-full w-[10%]"></div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        const renderAcademyRoutes = () => {
+            const container = document.getElementById('academy-grid');
+            container.innerHTML = ACADEMY_ROUTES.map((route, idx) => `
+                <div class="relative bg-kalvo-card border border-gray-800 rounded-2xl p-6 md:p-8 overflow-hidden hover:border-kalvo-secondary transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 font-black text-9xl text-white select-none pointer-events-none">
+                        ${idx + 1}
+                    </div>
+                    <div class="relative z-10 flex flex-col md:flex-row gap-8">
+                        <div class="flex-1">
+                            <h2 class="text-2xl font-bold text-white mb-1">${route.title}</h2>
+                            <h3 class="text-kalvo-accent font-medium mb-4">${route.subtitle}</h3>
+                            <p class="text-gray-300 mb-6">${route.description}</p>
+                            
+                            <div class="flex flex-wrap gap-2 mb-6">
+                                ${route.topics.map(topic => `<span class="bg-gray-800 text-gray-300 text-xs px-3 py-1 rounded-full border border-gray-700">${topic}</span>`).join('')}
+                            </div>
+
+                            <button onclick="window.app.navigate('chat')" class="w-full md:w-auto bg-white text-black px-6 py-2 rounded-lg font-bold hover:bg-gray-200 transition-colors">
+                                Iniciar Ruta
+                            </button>
+                        </div>
+                        <div class="md:w-48 flex flex-col justify-center items-center bg-black/20 rounded-xl p-4 border border-white/5">
+                            <i data-lucide="clock" class="text-kalvo-secondary mb-2" size="24"></i>
+                            <span class="text-2xl font-bold text-white">${route.duration}</span>
+                            <span class="text-xs text-gray-500 uppercase">Duración Est.</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // Navigation Logic
+        window.app = {
+            navigate: (viewId) => {
+                // Update State
+                state.currentView = viewId;
+                
+                // Update UI visibility
+                document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+
+                // Update Sidebar Styles
+                document.querySelectorAll('.nav-item').forEach(el => {
+                    el.classList.remove('bg-gradient-to-r', 'from-kalvo-secondary', 'to-red-600', 'text-white', 'shadow-lg');
+                    el.classList.add('text-gray-400', 'hover:bg-kalvo-card', 'hover:text-white');
+                });
+                
+                const activeNav = document.getElementById(`nav-${viewId}`);
+                if(activeNav) {
+                    activeNav.classList.remove('text-gray-400', 'hover:bg-kalvo-card', 'hover:text-white');
+                    activeNav.classList.add('bg-gradient-to-r', 'from-kalvo-secondary', 'to-red-600', 'text-white', 'shadow-lg');
+                }
+
+                // Close sidebar on mobile if open
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('mobile-overlay');
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+
+                // Init specific views
+                if (viewId === 'chat') {
+                    setTimeout(() => {
+                        const container = document.getElementById('chat-messages');
+                        container.scrollTop = container.scrollHeight;
+                        document.getElementById('chat-input').focus();
+                    }, 100);
+                }
+                
+                lucide.createIcons();
+            }
+        };
+
+        // Chat Handling
+        const handleSend = async () => {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            
+            if (!text || state.isLoading) return;
+
+            // Add User Message
+            state.messages.push({
+                id: Date.now().toString(),
+                text: text,
+                sender: 'user',
+                timestamp: new Date()
+            });
+
+            input.value = '';
+            input.style.height = 'auto';
+            document.getElementById('send-button').classList.replace('bg-kalvo-secondary', 'bg-gray-700');
+            document.getElementById('send-button').classList.replace('text-white', 'text-gray-500');
+            state.isLoading = true;
+            updateChatUI();
+
+            // API Call
+            const responseText = await sendMessageToGemini(text);
+
+            // Add Bot Message
+            state.messages.push({
+                id: (Date.now() + 1).toString(),
+                text: responseText,
+                sender: 'model',
+                timestamp: new Date()
+            });
+
+            state.isLoading = false;
+            updateChatUI();
+        };
+
+        // Sidebar Toggle Logic
+        const toggleSidebar = () => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Render Static Content
+            renderModules();
+            renderAcademyRoutes();
+            updateChatUI();
+            
+            // Initial Navigation
+            window.app.navigate('dashboard');
+            
+            // Event Listeners
+            document.getElementById('open-sidebar').addEventListener('click', toggleSidebar);
+            document.getElementById('close-sidebar').addEventListener('click', toggleSidebar);
+            document.getElementById('mobile-overlay').addEventListener('click', toggleSidebar);
+
+            const sendBtn = document.getElementById('send-button');
+            const chatInput = document.getElementById('chat-input');
+
+            sendBtn.addEventListener('click', handleSend);
+
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+
+            chatInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+                
+                if (this.value.trim().length > 0) {
+                    sendBtn.disabled = false;
+                    sendBtn.classList.replace('bg-gray-700', 'bg-kalvo-secondary');
+                    sendBtn.classList.replace('text-gray-500', 'text-white');
+                    sendBtn.classList.add('hover:bg-orange-600', 'shadow-lg');
+                } else {
+                    sendBtn.disabled = true;
+                    if(sendBtn.classList.contains('bg-kalvo-secondary')) {
+                         sendBtn.classList.replace('bg-kalvo-secondary', 'bg-gray-700');
+                         sendBtn.classList.replace('text-white', 'text-gray-500');
+                         sendBtn.classList.remove('hover:bg-orange-600', 'shadow-lg');
+                    }
+                }
+            });
+            
+            // Init Icons
+            lucide.createIcons();
+        });
+        
+    </script>
+</body>
+</html>
